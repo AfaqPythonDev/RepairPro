@@ -41,11 +41,27 @@ android {
         targetSdk 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+        multiDexEnabled true
+    }
+
+    signingConfigs {
+        debug {
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+        release {
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
     }
 
     buildTypes {
         release {
             signingConfig signingConfigs.debug
+            v1SigningEnabled true
+            v2SigningEnabled true
+            minifyEnabled false
+            shrinkResources false
         }
     }
 }
