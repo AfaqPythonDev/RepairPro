@@ -23,7 +23,38 @@ jobs:
           channel: 'stable'
 
       - name: Create local.properties for Gradle
-        run: echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+        run: |
+          set -euo pipefail
+
+          # Try to get flutterRoot from 'flutter config --machine' (some flutter versions include it)
+          FLUTTER_ROOT=""
+          if flutter config --machine 2>/dev/null | grep -q '"flutterRoot"'; then
+            FLUTTER_ROOT=$(flutter config --machine | python3 -c "import sys,json;print(json.load(sys.stdin).get('flutterRoot',''))")
+          fi
+
+          # Fallback: resolve the flutter binary path (works for SDKs installed on PATH)
+          if [ -z "$FLUTTER_ROOT" ]; then
+            if command -v flutter >/dev/null 2>&1; then
+              FLUTTER_BIN=$(command -v flutter)
+              # readlink -f to resolve symlinks, then climb two dirs to remove /bin/flutter
+              FLUTTER_ROOT=$(dirname "$(dirname "$(readlink -f "$FLUTTER_BIN")")")
+            fi
+          fi
+
+          # Final check
+          if [ -z "$FLUTTER_ROOT" ]; then
+            echo "ERROR: Could not determine FLUTTER_ROOT. Dumping debug info:" >&2
+            echo "---- flutter --version ----" >&2
+            flutter --version 2>&1 || true
+            echo "---- flutter config --machine ----" >&2
+            flutter config --machine 2>&1 || true
+            echo "---- which flutter ----" >&2
+            command -v flutter || true
+            exit 1
+          fi
+
+          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+          echo "Flutter SDK: $FLUTTER_ROOT"
 
       - run: flutter pub get
 
