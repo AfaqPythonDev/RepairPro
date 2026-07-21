@@ -33,6 +33,20 @@ jobs:
       - name: Verify Flutter version
         run: flutter --version
 
+      - name: Export FLUTTER_ROOT for Gradle
+        run: |
+          echo "FLUTTER_ROOT=$(dirname $(dirname $(which flutter)))" >> $GITHUB_ENV
+          echo "FLUTTER_ROOT set to $(dirname $(dirname $(which flutter)))"
+
+      - name: Dump Android settings.gradle and local.properties
+        run: |
+          echo "===== android/settings.gradle ====="
+          head -100 android/settings.gradle || true
+          echo "===== android/local.properties (if present) ====="
+          head -100 android/local.properties || true
+          echo "===== FLUTTER_ROOT env var ====="
+          echo "$FLUTTER_ROOT"
+
       - name: Clean previous builds
         run: |
           flutter clean
@@ -41,7 +55,7 @@ jobs:
             exit 1
           fi
           chmod +x android/gradlew
-          (cd android && ./gradlew clean --no-daemon --stacktrace)
+          (cd android && ./gradlew clean --no-daemon --stacktrace --info)
 
       - name: Repair Flutter pub cache
         run: flutter pub cache repair
