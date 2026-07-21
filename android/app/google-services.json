@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "123456789012",
-    "project_id": "repairpro-dummy",
-    "storage_bucket": "repairpro-dummy.appspot.com"
+    "project_number": "903057527671",
+    "project_id": "repairpro-c1fb1",
+    "storage_bucket": "repairpro-c1fb1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:123456789012:android:abcdef123456",
+        "mobilesdk_app_id": "1:903057527671:android:a5a34a7779768ded46c772",
         "android_client_info": {
           "package_name": "com.repairpro.app"
         }
@@ -15,12 +15,12 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "dummy_api_key_here"
+          "current_key": "AIzaSyAdTMV2RVOxwKJWXCX5HSPLYV05x4nMBf4"
         }
       ],
       "services": {
         "appinvite_service": {
-          "status": 1
+          "other_platform_oauth_client": []
         }
       }
     }
