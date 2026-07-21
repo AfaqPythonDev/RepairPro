@@ -31,13 +31,17 @@ jobs:
 
       - name: Clean stale generated files
         run: |
-          rm -rf android/app/src/main/java/io/flutter/plugins
           flutter clean
+          rm -rf android/.gradle
+          rm -rf build/
 
       - run: flutter pub get
 
       - name: Pre-download Flutter engine AARs
         run: flutter precache
+
+      - name: Regenerate plugins
+        run: flutter pub get
 
       - run: flutter build apk --release --verbose
 
