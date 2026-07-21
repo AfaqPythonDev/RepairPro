@@ -36,12 +36,12 @@ jobs:
       - name: Clean previous builds
         run: |
           flutter clean
-          if [ -f android/gradlew ]; then
-            chmod +x android/gradlew
-            (cd android && ./gradlew clean)
-          else
-            echo "android/gradlew not found — skipping gradlew clean. To permanently fix, commit android/gradlew and android/gradle/wrapper/* to the repo."
+          if [ ! -f android/gradlew ]; then
+            echo "ERROR: android/gradlew is missing. Commit android/gradle/wrapper/* and android/gradlew to the repo." >&2
+            exit 1
           fi
+          chmod +x android/gradlew
+          (cd android && ./gradlew clean --no-daemon --stacktrace)
 
       - name: Repair Flutter pub cache
         run: flutter pub cache repair
@@ -50,7 +50,7 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release -v
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
