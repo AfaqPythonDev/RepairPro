@@ -1,11 +1,10 @@
 pluginManagement {
     def flutterSdkPath = {
         def properties = new Properties()
-        def localPropertiesFile = rootProject.file("local.properties")
+        def localPropertiesFile = new File(settingsDir, "local.properties")
         if (localPropertiesFile.exists()) {
             localPropertiesFile.withReader("UTF-8") { reader -> properties.load(reader) }
         }
-
         def sdkPath = properties.getProperty("flutter.sdk")
         if (sdkPath == null) {
             sdkPath = System.getenv("FLUTTER_ROOT")
@@ -24,9 +23,6 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
-        maven {
-            url 'https://storage.googleapis.com/download.flutter.io'
-        }
     }
 }
 

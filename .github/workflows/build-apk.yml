@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v3
@@ -35,7 +37,6 @@ jobs:
 
       - name: Export FLUTTER_ROOT for Gradle
         run: |
-          echo "FLUTTER_ROOT=$(dirname $(dirname $(which flutter)))" >> $GITHUB_ENV
           FLUTTER_ROOT_VAL=$(dirname $(dirname $(which flutter)))
           echo "FLUTTER_ROOT=$FLUTTER_ROOT_VAL" >> $GITHUB_ENV
           echo "FLUTTER_ROOT set to $FLUTTER_ROOT_VAL"
