@@ -65,7 +65,6 @@ jobs:
             exit 1
           fi
           chmod +x android/gradlew
-          (cd android && FLUTTER_ROOT="$FLUTTER_ROOT" ./gradlew clean --no-daemon --stacktrace --info)
 
       - name: Repair Flutter pub cache
         run: flutter pub cache repair
