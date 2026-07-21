@@ -57,19 +57,15 @@ jobs:
           echo "===== FLUTTER_ROOT env var ====="
           echo "$FLUTTER_ROOT"
 
-      - name: Clean previous builds
+      - name: Verify Gradle wrapper
         run: |
-          flutter clean
           if [ ! -f android/gradlew ]; then
             echo "ERROR: android/gradlew is missing. Commit android/gradle/wrapper/* and android/gradlew to the repo." >&2
             exit 1
           fi
           chmod +x android/gradlew
 
-      - name: Repair Flutter pub cache
-        run: flutter pub cache repair
-
-      - name: Install dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
 
       - name: Build APK
