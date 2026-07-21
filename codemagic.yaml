@@ -3,7 +3,7 @@ workflows:
     name: Android Build
     max_build_duration: 60
     environment:
-      flutter: stable
+      flutter: 3.22.0
       instance_type: mac_mini_m2
     triggering:
       events:
@@ -15,8 +15,12 @@ workflows:
     scripts:
       - name: Set up local.properties
         script: echo "flutter.sdk=$HOME/programs/flutter" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Clear Flutter pub cache (stale plugin fix)
+        script: rm -rf ~/.pub-cache
       - name: Clean Flutter build
         script: flutter clean
+      - name: Pre-cache Flutter engine
+        script: flutter precache --android
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build Android release APK
