@@ -1,9 +1,3 @@
-plugins {
-    id "com.android.application"
-    id "dev.flutter.flutter-gradle-plugin"
-    id "com.google.gms.google-services"
-}
-
 def localProperties = new Properties()
 def localPropertiesFile = rootProject.file('local.properties')
 if (localPropertiesFile.exists()) {
@@ -22,6 +16,15 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def flutterSdkPath = localProperties.getProperty('flutter.sdk')
+
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+if (flutterSdkPath != null) {
+    apply from: "$flutterSdkPath/packages/flutter_tools/gradle/flutter.gradle"
+}
+apply plugin: 'com.google.gms.google-services'
+
 android {
     namespace "com.repairpro.app"
     compileSdkVersion 34
@@ -29,6 +32,10 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
     }
 
     defaultConfig {
@@ -41,11 +48,13 @@ android {
 
     buildTypes {
         release {
-            // Using debug signing for simple release APK assembly in CI if needed,
-            // or without specific signing key, it builds a release-unsigned APK.
             signingConfig signingConfigs.debug
         }
     }
+}
+
+flutter {
+    source '../..'
 }
 
 dependencies {
