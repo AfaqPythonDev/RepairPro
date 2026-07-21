@@ -36,9 +36,12 @@ jobs:
       - name: Clean previous builds
         run: |
           flutter clean
-          cd android
-          ./gradlew clean
-          cd ..
+          if [ -f android/gradlew ]; then
+            chmod +x android/gradlew
+            (cd android && ./gradlew clean)
+          else
+            echo "android/gradlew not found — skipping gradlew clean. To permanently fix, commit android/gradlew and android/gradle/wrapper/* to the repo."
+          fi
 
       - name: Repair Flutter pub cache
         run: flutter pub cache repair

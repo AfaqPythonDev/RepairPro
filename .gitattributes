@@ -1,0 +1,17 @@
+# Ensure gradlew has executable permission on Linux/macOS
+android/gradlew text eol=lf
+
+# Normalize line endings for source files
+*.dart text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.gradle text eol=lf
+*.properties text eol=lf
+*.xml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Binary files - treat as binary
+*.jar binary
+*.png binary
+*.jpg binary
