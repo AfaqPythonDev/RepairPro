@@ -2,77 +2,31 @@ name: Build Release APK
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
   pull_request:
-    branches:
-      - main
-      - master
+    branches: [main, master]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v3
+      - uses: actions/setup-java@v3
         with:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          cache: true
 
-      - name: Verify Flutter version
-        run: flutter --version
+      - run: flutter pub get
 
-      - name: Export FLUTTER_ROOT for Gradle
-        run: |
-          FLUTTER_ROOT_VAL=$(dirname $(dirname $(which flutter)))
-          echo "FLUTTER_ROOT=$FLUTTER_ROOT_VAL" >> $GITHUB_ENV
-          echo "FLUTTER_ROOT set to $FLUTTER_ROOT_VAL"
+      - run: flutter build apk --release
 
-      - name: Create android/local.properties with Flutter SDK path
-        run: |
-          FLUTTER_ROOT_VAL=$(dirname $(dirname $(which flutter)))
-          echo "flutter.sdk=$FLUTTER_ROOT_VAL" > android/local.properties
-          echo "Created android/local.properties:"
-          cat android/local.properties
-
-      - name: Dump Android settings.gradle and local.properties
-        run: |
-          echo "===== android/settings.gradle ====="
-          head -100 android/settings.gradle || true
-          echo "===== android/local.properties ====="
-          cat android/local.properties || true
-          echo "===== FLUTTER_ROOT env var ====="
-          echo "$FLUTTER_ROOT"
-
-      - name: Verify Gradle wrapper
-        run: |
-          if [ ! -f android/gradlew ]; then
-            echo "ERROR: android/gradlew is missing. Commit android/gradle/wrapper/* and android/gradlew to the repo." >&2
-            exit 1
-          fi
-          chmod +x android/gradlew
-
-      - name: Install Flutter dependencies
-        run: flutter pub get
-
-      - name: Build APK
-        run: flutter build apk --release -v
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: RepairPro-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
