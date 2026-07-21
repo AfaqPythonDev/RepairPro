@@ -36,14 +36,23 @@ jobs:
       - name: Export FLUTTER_ROOT for Gradle
         run: |
           echo "FLUTTER_ROOT=$(dirname $(dirname $(which flutter)))" >> $GITHUB_ENV
-          echo "FLUTTER_ROOT set to $(dirname $(dirname $(which flutter)))"
+          FLUTTER_ROOT_VAL=$(dirname $(dirname $(which flutter)))
+          echo "FLUTTER_ROOT=$FLUTTER_ROOT_VAL" >> $GITHUB_ENV
+          echo "FLUTTER_ROOT set to $FLUTTER_ROOT_VAL"
+
+      - name: Create android/local.properties with Flutter SDK path
+        run: |
+          FLUTTER_ROOT_VAL=$(dirname $(dirname $(which flutter)))
+          echo "flutter.sdk=$FLUTTER_ROOT_VAL" > android/local.properties
+          echo "Created android/local.properties:"
+          cat android/local.properties
 
       - name: Dump Android settings.gradle and local.properties
         run: |
           echo "===== android/settings.gradle ====="
           head -100 android/settings.gradle || true
-          echo "===== android/local.properties (if present) ====="
-          head -100 android/local.properties || true
+          echo "===== android/local.properties ====="
+          cat android/local.properties || true
           echo "===== FLUTTER_ROOT env var ====="
           echo "$FLUTTER_ROOT"
 
@@ -55,7 +64,7 @@ jobs:
             exit 1
           fi
           chmod +x android/gradlew
-          (cd android && ./gradlew clean --no-daemon --stacktrace --info)
+          (cd android && FLUTTER_ROOT="$FLUTTER_ROOT" ./gradlew clean --no-daemon --stacktrace --info)
 
       - name: Repair Flutter pub cache
         run: flutter pub cache repair
