@@ -47,7 +47,7 @@ class RepairProApp extends StatelessWidget {
             brightness: Brightness.light,
           ),
           scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-          cardTheme: CardThemeData(
+          cardTheme: CardTheme(
             color: Colors.white,
             elevation: 2,
             shadowColor: Colors.black.withOpacity(0.08),
@@ -85,7 +85,7 @@ class RepairProApp extends StatelessWidget {
             brightness: Brightness.dark,
           ),
           scaffoldBackgroundColor: const Color(0xFF020617), // Slate 950
-          cardTheme: CardThemeData(
+          cardTheme: CardTheme(
             color: slateDark,
             elevation: 0,
             shape: RoundedRectangleBorder(
