@@ -23,9 +23,11 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Create local.properties for Gradle
-        run: |
-          echo "flutter.sdk=$(flutter config --machine 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin)[\"flutterRoot\"])' 2>/dev/null || echo "${FLUTTER_ROOT:-$(dirname $(dirname $(which flutter)))}")" > android/local.properties
+      - name: Cache Flutter engine artifacts
+        run: flutter precache
+
+      - name: Create local.properties
+        run: echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
       - run: flutter pub get
 
