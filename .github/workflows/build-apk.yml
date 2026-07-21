@@ -22,15 +22,10 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Create local.properties
-        run: |
-          FLUTTER_ROOT=$(flutter config --machine | python3 -c "import sys,json;print(json.load(sys.stdin)['flutterRoot'])")
-          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
-          echo "Flutter SDK: $FLUTTER_ROOT"
+      - name: Create local.properties for Gradle
+        run: echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
-      - run: |
-          flutter clean
-          flutter pub get
+      - run: flutter pub get
 
       - run: flutter build apk --release
 
