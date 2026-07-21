@@ -21,6 +21,11 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          cache: true
+
+      - name: Create local.properties for Gradle
+        run: |
+          echo "flutter.sdk=$(flutter config --machine 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin)[\"flutterRoot\"])' 2>/dev/null || echo "${FLUTTER_ROOT:-$(dirname $(dirname $(which flutter)))}")" > android/local.properties
 
       - run: flutter pub get
 
