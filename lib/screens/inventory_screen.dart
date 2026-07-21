@@ -427,7 +427,7 @@ class _ItemFormDialogState extends State<_ItemFormDialog> {
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(
                           labelText: 'Buying Price *',
-                          prefixText: '$',
+                          prefixText: r'$',
                           border: OutlineInputBorder(),
                         ),
                         validator: (val) {
@@ -446,7 +446,7 @@ class _ItemFormDialogState extends State<_ItemFormDialog> {
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(
                           labelText: 'Selling Price *',
-                          prefixText: '$',
+                          prefixText: r'$',
                           border: OutlineInputBorder(),
                         ),
                         validator: (val) {
