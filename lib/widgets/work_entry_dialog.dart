@@ -156,8 +156,8 @@ class _WorkEntryDialogState extends State<WorkEntryDialog> {
                       controller: _chargeController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
-                        labelText: 'Charged (\$) *',
-                        prefixText: '\$',
+                        labelText: 'Charged (Rs.) *',
+                        prefixText: 'Rs. ',
                         border: OutlineInputBorder(),
                       ),
                       onChanged: (_) => setState(() {}),
@@ -175,8 +175,8 @@ class _WorkEntryDialogState extends State<WorkEntryDialog> {
                       controller: _partsCostController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
-                        labelText: 'Parts Cost (\$) ',
-                        prefixText: '\$',
+                        labelText: 'Parts Cost (Rs.) ',
+                        prefixText: 'Rs. ',
                         border: OutlineInputBorder(),
                       ),
                       onChanged: (_) => setState(() {}),
@@ -204,7 +204,7 @@ class _WorkEntryDialogState extends State<WorkEntryDialog> {
                   children: [
                     const Text('Work Profit:', style: TextStyle(fontWeight: FontWeight.bold)),
                     Text(
-                      '\$${netProfit.toStringAsFixed(2)}',
+                      'Rs. ${netProfit.toStringAsFixed(2)}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,

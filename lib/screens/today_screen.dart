@@ -101,7 +101,7 @@ class TodayScreen extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            'Qty: ${sale.quantity} @ \$${sale.sellingPrice.toStringAsFixed(2)} each',
+                            'Qty: ${sale.quantity} @ Rs. ${sale.sellingPrice.toStringAsFixed(2)} each',
                             style: const TextStyle(fontSize: 12),
                           ),
                           trailing: Column(
@@ -109,14 +109,14 @@ class TodayScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                '\$${sale.totalRevenue.toStringAsFixed(2)}',
+                                'Rs. ${sale.totalRevenue.toStringAsFixed(2)}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                 ),
                               ),
                               Text(
-                                'Profit: +\$${sale.profit.toStringAsFixed(2)}',
+                                'Profit: +Rs. ${sale.profit.toStringAsFixed(2)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.green,
@@ -170,7 +170,7 @@ class TodayScreen extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            'Parts Cost: \$${log.partsCost.toStringAsFixed(2)}',
+                            'Parts Cost: Rs. ${log.partsCost.toStringAsFixed(2)}',
                             style: const TextStyle(fontSize: 12),
                           ),
                           trailing: Column(
@@ -178,14 +178,14 @@ class TodayScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                '\$${log.chargeAmount.toStringAsFixed(2)}',
+                                'Rs. ${log.chargeAmount.toStringAsFixed(2)}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                 ),
                               ),
                               Text(
-                                'Profit: +\$${log.profit.toStringAsFixed(2)}',
+                                'Profit: +Rs. ${log.profit.toStringAsFixed(2)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.green,
@@ -246,7 +246,7 @@ class _SummaryKpiCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '\$${amount.toStringAsFixed(2)}',
+            'Rs. ${amount.toStringAsFixed(2)}',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,

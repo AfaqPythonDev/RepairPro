@@ -426,8 +426,8 @@ class _ItemFormDialogState extends State<_ItemFormDialog> {
                         controller: _buyingController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(
-                          labelText: 'Buying Price *',
-                          prefixText: r'$',
+                          labelText: 'Buying Price (Rs.) *',
+                          prefixText: 'Rs. ',
                           border: OutlineInputBorder(),
                         ),
                         validator: (val) {
@@ -445,8 +445,8 @@ class _ItemFormDialogState extends State<_ItemFormDialog> {
                         controller: _sellingController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(
-                          labelText: 'Selling Price *',
-                          prefixText: r'$',
+                          labelText: 'Selling Price (Rs.) *',
+                          prefixText: 'Rs. ',
                           border: OutlineInputBorder(),
                         ),
                         validator: (val) {

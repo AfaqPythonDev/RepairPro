@@ -147,14 +147,14 @@ class ItemCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Buy: \$${item.buyingPrice.toStringAsFixed(2)}',
+                      'Buy: Rs. ${item.buyingPrice.toStringAsFixed(2)}',
                       style: TextStyle(
                         fontSize: 11,
                         color: theme.colorScheme.onSurface.withOpacity(0.6),
                       ),
                     ),
                     Text(
-                      '\$${item.sellingPrice.toStringAsFixed(2)}',
+                      'Rs. ${item.sellingPrice.toStringAsFixed(2)}',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -174,7 +174,7 @@ class ItemCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    'Profit: +\$${item.profitPerUnit.toStringAsFixed(2)} (${item.profitMarginPercent.toStringAsFixed(0)}%)',
+                    'Profit: +Rs. ${item.profitPerUnit.toStringAsFixed(2)} (${item.profitMarginPercent.toStringAsFixed(0)}%)',
                     style: const TextStyle(
                       color: Colors.green,
                       fontWeight: FontWeight.bold,

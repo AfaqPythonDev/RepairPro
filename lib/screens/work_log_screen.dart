@@ -61,7 +61,7 @@ class WorkLogScreen extends StatelessWidget {
                       children: [
                         const SizedBox(height: 4),
                         Text(
-                          'Charged: \$${log.chargeAmount.toStringAsFixed(2)} | Parts: \$${log.partsCost.toStringAsFixed(2)}',
+                          'Charged: Rs. ${log.chargeAmount.toStringAsFixed(2)} | Parts: Rs. ${log.partsCost.toStringAsFixed(2)}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         Text(
@@ -81,7 +81,7 @@ class WorkLogScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '+\$${log.profit.toStringAsFixed(2)}',
+                              '+Rs. ${log.profit.toStringAsFixed(2)}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green,

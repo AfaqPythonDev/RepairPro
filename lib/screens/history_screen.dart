@@ -121,11 +121,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          'Revenue: \$${dayRevenue.toStringAsFixed(2)}',
+                          'Revenue: Rs. ${dayRevenue.toStringAsFixed(2)}',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
                         ),
                         Text(
-                          'Profit: +\$${dayProfit.toStringAsFixed(2)}',
+                          'Profit: +Rs. ${dayProfit.toStringAsFixed(2)}',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -176,11 +176,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      '\$${sale.totalRevenue.toStringAsFixed(2)}',
+                                      'Rs. ${sale.totalRevenue.toStringAsFixed(2)}',
                                       style: const TextStyle(fontWeight: FontWeight.bold),
                                     ),
                                     Text(
-                                      'Profit: +\$${sale.profit.toStringAsFixed(2)}',
+                                      'Profit: +Rs. ${sale.profit.toStringAsFixed(2)}',
                                       style: const TextStyle(
                                         fontSize: 11,
                                         color: Colors.green,
@@ -213,18 +213,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.bold),
                                 ),
                                 subtitle: Text(
-                                  'Time: ${DateFormat('h:mm a').format(log.timestamp)} | Parts: \$${log.partsCost.toStringAsFixed(2)}',
+                                  'Time: ${DateFormat('h:mm a').format(log.timestamp)} | Parts: Rs. ${log.partsCost.toStringAsFixed(2)}',
                                 ),
                                 trailing: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      '\$${log.chargeAmount.toStringAsFixed(2)}',
+                                      'Rs. ${log.chargeAmount.toStringAsFixed(2)}',
                                       style: const TextStyle(fontWeight: FontWeight.bold),
                                     ),
                                     Text(
-                                      'Profit: +\$${log.profit.toStringAsFixed(2)}',
+                                      'Profit: +Rs. ${log.profit.toStringAsFixed(2)}',
                                       style: const TextStyle(
                                         fontSize: 11,
                                         color: Colors.green,

@@ -162,7 +162,7 @@ class _SellDialogState extends State<SellDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Sold $_soldQty x ${widget.item.name}. Profit: \$${totalProfit.toStringAsFixed(2)}',
+              'Sold $_soldQty x ${widget.item.name}. Profit: Rs. ${totalProfit.toStringAsFixed(2)}',
             ),
             backgroundColor: Colors.green,
           ),
@@ -206,7 +206,7 @@ class _SellDialogState extends State<SellDialog> {
               children: [
                 Text('In Stock: ${widget.item.quantity}'),
                 Text(
-                  'Price: \$${widget.item.sellingPrice.toStringAsFixed(2)}',
+                  'Price: Rs. ${widget.item.sellingPrice.toStringAsFixed(2)}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -247,7 +247,7 @@ class _SellDialogState extends State<SellDialog> {
                     children: [
                       const Text('Total Revenue', style: TextStyle(fontSize: 12)),
                       Text(
-                        '\$${totalRevenue.toStringAsFixed(2)}',
+                        'Rs. ${totalRevenue.toStringAsFixed(2)}',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -260,7 +260,7 @@ class _SellDialogState extends State<SellDialog> {
                     children: [
                       const Text('Total Profit', style: TextStyle(fontSize: 12)),
                       Text(
-                        '\$${totalProfit.toStringAsFixed(2)}',
+                        'Rs. ${totalProfit.toStringAsFixed(2)}',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
