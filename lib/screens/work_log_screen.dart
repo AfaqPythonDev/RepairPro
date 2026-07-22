@@ -144,7 +144,7 @@ class WorkLogScreen extends StatelessWidget {
       barrierLabel: 'Service Work Form',
       transitionDuration: const Duration(milliseconds: 250),
       pageBuilder: (context, anim1, anim2) {
-        return WorkEntryDialog(workLog: log);
+        return WorkEntryDialog(log: log);
       },
     );
   }
