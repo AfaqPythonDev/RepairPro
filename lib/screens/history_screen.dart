@@ -44,10 +44,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
             )
           : Column(
               children: [
-                // Date Selector Horizontal Carousel
+                // Date Selector Chips Header
                 Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  height: 48,
+                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -61,11 +61,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         padding: const EdgeInsets.only(right: 8.0),
                         child: ChoiceChip(
                           showCheckmark: false,
+                          avatar: Icon(
+                            isToday ? Icons.today : Icons.calendar_today_outlined,
+                            size: 14,
+                            color: isSelected ? Colors.white : theme.colorScheme.primary,
+                          ),
                           label: Text(
-                            isToday ? 'Today' : DateFormat('MMM d, y').format(day),
+                            isToday ? 'Today' : DateFormat('EEE, MMM d').format(day),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                              fontSize: 12,
                               color: isSelected ? Colors.white : theme.colorScheme.onSurface,
                             ),
                           ),
@@ -88,17 +93,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                 ),
 
-                const Divider(height: 1, thickness: 1),
-
                 // Selected Day Analytics & Details List
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (_selectedDate != null) ...[
-                          // Daily Totals Dashboard Header Card
+                          // Daily Totals Premium Header Dashboard Card
                           Builder(builder: (context) {
                             final dayRevenue = appState.getRevenueForDay(_selectedDate!);
                             final dayProfit = appState.getProfitForDay(_selectedDate!);
@@ -109,27 +112,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.grey.withOpacity(0.15)),
+                                border: Border.all(color: Colors.grey.withOpacity(0.18)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.03),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 3),
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                  // Top Date Header Row
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       Row(
                                         children: [
-                                          Icon(Icons.calendar_today, size: 14, color: theme.colorScheme.primary),
-                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.calendar_month_outlined,
+                                            size: 18,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                          const SizedBox(width: 8),
                                           Text(
-                                            DateFormat('EEEE, MMM d, y').format(_selectedDate!),
+                                            DateFormat('EEEE, MMMM d, y').format(_selectedDate!),
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 14,
@@ -137,44 +145,135 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                           ),
                                         ],
                                       ),
-                                      if (isToday) ...[
-                                        const SizedBox(height: 4),
+                                      if (isToday)
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981).withOpacity(0.1),
-                                            borderRadius: BorderRadius.circular(6),
+                                            color: const Color(0xFF10B981).withOpacity(0.12),
+                                            borderRadius: BorderRadius.circular(12),
                                           ),
                                           child: const Text(
                                             'Today',
                                             style: TextStyle(
-                                              fontSize: 10,
+                                              fontSize: 11,
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF059669),
                                             ),
                                           ),
                                         ),
-                                      ],
                                     ],
                                   ),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
+
+                                  const SizedBox(height: 12),
+                                  Divider(height: 1, color: Colors.grey.withOpacity(0.2)),
+                                  const SizedBox(height: 12),
+
+                                  // Two Side-by-Side Stat Blocks (Revenue vs Profit — NO OVERLAP EVER)
+                                  Row(
                                     children: [
-                                      Text(
-                                        'Revenue: ${formatCurrency(dayRevenue)}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.grey.shade700,
+                                      // Revenue Block
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: theme.colorScheme.primary.withOpacity(0.06),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: theme.colorScheme.primary.withOpacity(0.15),
+                                              width: 0.5,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.payments_outlined,
+                                                    size: 12,
+                                                    color: theme.colorScheme.primary,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    'REVENUE',
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: theme.colorScheme.primary,
+                                                      letterSpacing: 0.5,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 4),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: Text(
+                                                  formatCurrency(dayRevenue),
+                                                  style: TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: theme.colorScheme.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Profit: +${formatCurrency(dayProfit)}',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF059669),
+
+                                      const SizedBox(width: 10),
+
+                                      // Profit Block
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF10B981).withOpacity(0.06),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: const Color(0xFF10B981).withOpacity(0.2),
+                                              width: 0.5,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.trending_up,
+                                                    size: 12,
+                                                    color: Color(0xFF059669),
+                                                  ),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    'PROFIT',
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Color(0xFF059669),
+                                                      letterSpacing: 0.5,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 4),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: Text(
+                                                  '+${formatCurrency(dayProfit)}',
+                                                  style: const TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Color(0xFF059669),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -278,6 +377,13 @@ class _HistorySaleCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.withOpacity(0.15)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -317,12 +423,19 @@ class _HistorySaleCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 2),
-              Text(
-                'Profit: +${formatCurrency(sale.profit)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFF059669),
-                  fontWeight: FontWeight.bold,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'Profit: +${formatCurrency(sale.profit)}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF059669),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -348,6 +461,13 @@ class _HistoryWorkCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.withOpacity(0.15)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -387,12 +507,19 @@ class _HistoryWorkCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 2),
-              Text(
-                'Profit: +${formatCurrency(log.profit)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFF059669),
-                  fontWeight: FontWeight.bold,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'Profit: +${formatCurrency(log.profit)}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF059669),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
