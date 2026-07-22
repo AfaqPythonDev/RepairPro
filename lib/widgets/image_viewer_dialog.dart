@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:repair_pro/utils/image_helper.dart';
 
 class ImageViewerDialog extends StatelessWidget {
   final String imageUrl;
@@ -34,25 +35,15 @@ class ImageViewerDialog extends StatelessWidget {
               panEnabled: true,
               minScale: 0.5,
               maxScale: 4.0,
-              child: imageUrl.startsWith('http')
-                  ? Image.network(
-                      imageUrl,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.broken_image_rounded,
-                        color: Colors.white54,
-                        size: 64,
-                      ),
-                    )
-                  : Image.file(
-                      File(imageUrl),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.broken_image_rounded,
-                        color: Colors.white54,
-                        size: 64,
-                      ),
-                    ),
+              child: ImageHelper.buildImageWidget(
+                imageUrl,
+                fit: BoxFit.contain,
+                placeholderBuilder: () => const Icon(
+                  Icons.broken_image_rounded,
+                  color: Colors.white54,
+                  size: 64,
+                ),
+              ),
             ),
           ),
 

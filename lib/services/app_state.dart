@@ -201,7 +201,7 @@ class AppState extends ChangeNotifier {
     final String tempId = DateTime.now().millisecondsSinceEpoch.toString();
 
     if (imageFile != null) {
-      imageUrl = imageFile.path;
+      imageUrl = await _imageService.processImageForStorage(imageFile);
     }
 
     final newItem = InventoryItem(
@@ -243,7 +243,7 @@ class AppState extends ChangeNotifier {
   }) async {
     String imageUrl = currentImageUrl;
     if (newImageFile != null) {
-      imageUrl = newImageFile.path;
+      imageUrl = await _imageService.processImageForStorage(newImageFile);
     }
 
     final index = _items.indexWhere((item) => item.id == id);

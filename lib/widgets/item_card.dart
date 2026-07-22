@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:repair_pro/models/inventory_item.dart';
 import 'package:repair_pro/services/app_state.dart';
 import 'package:repair_pro/utils/currency_formatter.dart';
+import 'package:repair_pro/utils/image_helper.dart';
 import 'package:repair_pro/widgets/image_viewer_dialog.dart';
 import 'package:repair_pro/widgets/stock_dialogs.dart';
 
@@ -51,19 +52,11 @@ class ItemCard extends StatelessWidget {
                       ImageViewerDialog.show(context, item.imageUrl, item.name);
                     }
                   },
-                  child: item.imageUrl.isNotEmpty
-                      ? (item.imageUrl.startsWith('http')
-                          ? Image.network(
-                              item.imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _buildPlaceholderImage(theme),
-                            )
-                          : Image.file(
-                              File(item.imageUrl),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _buildPlaceholderImage(theme),
-                            ))
-                      : _buildPlaceholderImage(theme),
+                  child: ImageHelper.buildImageWidget(
+                    item.imageUrl,
+                    fit: BoxFit.cover,
+                    placeholderBuilder: () => _buildPlaceholderImage(theme),
+                  ),
                 ),
 
                 // Top Gradient Overlay for smooth readability

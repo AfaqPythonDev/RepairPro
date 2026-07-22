@@ -1,19 +1,18 @@
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
+import 'package:repair_pro/utils/image_helper.dart';
 
 class ImageService {
   final ImagePicker _picker = ImagePicker();
 
-  // Pick an image from Camera or Gallery
+  // Pick an image from Camera or Gallery with optimized quality/resolution
   Future<XFile?> pickImage(ImageSource source) async {
     try {
       return await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 80,
+        maxWidth: 500,
+        maxHeight: 500,
+        imageQuality: 65,
       );
     } catch (e) {
       print("Error picking image: $e");
@@ -21,24 +20,8 @@ class ImageService {
     }
   }
 
-  // Save image locally to app's documents directory
-  Future<String> saveItemImage(File imageFile, String fileName) async {
-    try {
-      final appDir = await getApplicationDocumentsDirectory();
-      final imagesDir = Directory('${appDir.path}/item_images');
-      if (!await imagesDir.exists()) {
-        await imagesDir.create(recursive: true);
-      }
-
-      final ext = p.extension(imageFile.path).isNotEmpty
-          ? p.extension(imageFile.path)
-          : '.jpg';
-      final savedFile = await imageFile.copy('${imagesDir.path}/$fileName$ext');
-      return savedFile.path;
-    } catch (e) {
-      print("Error saving image locally: $e");
-      // Return original file path as fallback
-      return imageFile.path;
-    }
+  // Convert picked image to Base64 data string so it persists in cloud & survives app uninstallation
+  Future<String> processImageForStorage(File imageFile) async {
+    return await ImageHelper.fileToBase64(imageFile);
   }
 }
