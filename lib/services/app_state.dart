@@ -345,6 +345,46 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> deleteSaleRecord(String id, {bool restoreStock = true}) async {
+    final index = _sales.indexWhere((sale) => sale.id == id);
+    if (index != -1) {
+      final sale = _sales[index];
+      
+      if (restoreStock) {
+        final itemIndex = _items.indexWhere((i) => i.id == sale.itemId);
+        if (itemIndex != -1) {
+          _items[itemIndex] = _items[itemIndex].copyWith(
+            quantity: _items[itemIndex].quantity + sale.quantity,
+            updatedAt: DateTime.now(),
+          );
+          await _saveItems();
+        }
+      }
+
+      _sales.removeAt(index);
+      await _saveSales();
+      notifyListeners();
+
+      try {
+        await _firebaseService.deleteSaleRecord(id);
+      } catch (e) {
+        print("Firebase sync error (deleteSaleRecord): $e");
+      }
+    }
+  }
+
+  Future<void> deleteDayHistory(DateTime date) async {
+    final salesToDelete = getSalesForDay(date);
+    for (var sale in salesToDelete) {
+      await deleteSaleRecord(sale.id, restoreStock: false);
+    }
+
+    final logsToDelete = getWorkLogsForDay(date);
+    for (var log in logsToDelete) {
+      await deleteRepairWork(log.id);
+    }
+  }
+
   // --- Work Log Actions ---
 
   Future<void> addRepairWork({

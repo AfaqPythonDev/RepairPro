@@ -123,6 +123,10 @@ class FirebaseService {
     await saleDocRef.set(saleWithId.toMap());
   }
 
+  Future<void> deleteSaleRecord(String saleId) async {
+    await _salesCollection.doc(saleId).delete();
+  }
+
   // --- Work Log (Services) Operations ---
 
   CollectionReference<Map<String, dynamic>> get _workLogsCollection =>

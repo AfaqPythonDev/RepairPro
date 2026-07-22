@@ -4,6 +4,7 @@ import 'package:repair_pro/models/sale_record.dart';
 import 'package:repair_pro/models/work_log.dart';
 import 'package:repair_pro/services/app_state.dart';
 import 'package:repair_pro/utils/currency_formatter.dart';
+import 'package:repair_pro/widgets/stock_dialogs.dart';
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
@@ -36,7 +37,7 @@ class TodayScreen extends StatelessWidget {
                     amount: totalRevenue,
                     icon: Icons.account_balance_wallet_outlined,
                     color: theme.colorScheme.primary,
-                    bgColor: const Color(0xFFFFF7ED), // Warm orange tint
+                    bgColor: const Color(0xFFFFF7ED),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -46,7 +47,7 @@ class TodayScreen extends StatelessWidget {
                     amount: totalProfit,
                     icon: Icons.trending_up_rounded,
                     color: const Color(0xFF10B981),
-                    bgColor: const Color(0xFFECFDF5), // Warm green tint
+                    bgColor: const Color(0xFFECFDF5),
                   ),
                 ),
               ],
@@ -258,9 +259,10 @@ class _TodaySaleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
+    final appState = Provider.of<AppState>(context, listen: false);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -282,7 +284,7 @@ class _TodaySaleCard extends StatelessWidget {
               color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.shopping_bag_outlined, color: primaryColor, size: 22),
+            child: Icon(Icons.shopping_bag_outlined, color: primaryColor, size: 20),
           ),
           const SizedBox(width: 12),
 
@@ -343,6 +345,39 @@ class _TodaySaleCard extends StatelessWidget {
               ),
             ],
           ),
+
+          // Options Menu Button (Delete Sale Record)
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert, color: Colors.grey.shade500, size: 18),
+            onSelected: (val) async {
+              if (val == 'delete') {
+                final confirm = await showDeleteConfirmationDialog(
+                  context,
+                  title: 'Delete Sale Record',
+                  content: 'Are you sure you want to delete this sale record for "${sale.itemName}"? Stock will be restored to inventory.',
+                );
+                if (confirm && context.mounted) {
+                  await appState.deleteSaleRecord(sale.id, restoreStock: true);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Sale record deleted & stock restored for "${sale.itemName}"')),
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                    SizedBox(width: 8),
+                    Text('Delete Sale Record', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -356,8 +391,10 @@ class _TodayWorkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appState = Provider.of<AppState>(context, listen: false);
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -380,7 +417,7 @@ class _TodayWorkCard extends StatelessWidget {
               color: Colors.blue.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.build_circle_outlined, color: Colors.blue, size: 22),
+            child: const Icon(Icons.build_circle_outlined, color: Colors.blue, size: 20),
           ),
           const SizedBox(width: 12),
 
@@ -451,6 +488,39 @@ class _TodayWorkCard extends StatelessWidget {
                     color: Color(0xFF059669),
                     fontWeight: FontWeight.bold,
                   ),
+                ),
+              ),
+            ],
+          ),
+
+          // Options Menu Button (Delete Repair Work Log)
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert, color: Colors.grey.shade500, size: 18),
+            onSelected: (val) async {
+              if (val == 'delete') {
+                final confirm = await showDeleteConfirmationDialog(
+                  context,
+                  title: 'Delete Repair Service Entry',
+                  content: 'Are you sure you want to delete this repair service log?',
+                );
+                if (confirm && context.mounted) {
+                  await appState.deleteRepairWork(log.id);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Repair service entry deleted')),
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                    SizedBox(width: 8),
+                    Text('Delete Repair Log', style: TextStyle(color: Colors.red)),
+                  ],
                 ),
               ),
             ],

@@ -6,6 +6,7 @@ import 'package:repair_pro/models/work_log.dart';
 import 'package:repair_pro/services/app_state.dart';
 import 'package:repair_pro/utils/currency_formatter.dart';
 import 'package:repair_pro/widgets/empty_state.dart';
+import 'package:repair_pro/widgets/stock_dialogs.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -106,6 +107,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             final dayRevenue = appState.getRevenueForDay(_selectedDate!);
                             final dayProfit = appState.getProfitForDay(_selectedDate!);
                             final isToday = _isSameDay(_selectedDate!, DateTime.now());
+                            final dateLabel = DateFormat('EEEE, MMMM d, y').format(_selectedDate!);
 
                             return Container(
                               padding: const EdgeInsets.all(16),
@@ -124,43 +126,84 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Top Date Header Row
+                                  // Top Date Header Row with Delete Day History Action
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.calendar_month_outlined,
-                                            size: 18,
-                                            color: theme.colorScheme.primary,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            DateFormat('EEEE, MMMM d, y').format(_selectedDate!),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.calendar_month_outlined,
+                                              size: 18,
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Flexible(
+                                              child: Text(
+                                                dateLabel,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            if (isToday) ...[
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFF10B981).withOpacity(0.12),
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                                child: const Text(
+                                                  'Today',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Color(0xFF059669),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+
+                                      // Delete Entire Day History Button
+                                      PopupMenuButton<String>(
+                                        padding: EdgeInsets.zero,
+                                        icon: Icon(Icons.more_vert, color: Colors.grey.shade600, size: 18),
+                                        onSelected: (val) async {
+                                          if (val == 'delete_day') {
+                                            final confirm = await showDeleteConfirmationDialog(
+                                              context,
+                                              title: 'Delete History for $dateLabel',
+                                              content: 'Are you sure you want to delete ALL sales and repair service entries for $dateLabel? This action cannot be undone.',
+                                            );
+                                            if (confirm && context.mounted) {
+                                              await appState.deleteDayHistory(_selectedDate!);
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(content: Text('Cleared history for $dateLabel')),
+                                              );
+                                            }
+                                          }
+                                        },
+                                        itemBuilder: (context) => [
+                                          const PopupMenuItem(
+                                            value: 'delete_day',
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.delete_sweep_outlined, color: Colors.red, size: 18),
+                                                SizedBox(width: 8),
+                                                Text('Clear Day History', style: TextStyle(color: Colors.red)),
+                                              ],
                                             ),
                                           ),
                                         ],
                                       ),
-                                      if (isToday)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981).withOpacity(0.12),
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                          child: const Text(
-                                            'Today',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.bold,
-                                              color: Color(0xFF059669),
-                                            ),
-                                          ),
-                                        ),
                                     ],
                                   ),
 
@@ -168,7 +211,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   Divider(height: 1, color: Colors.grey.withOpacity(0.2)),
                                   const SizedBox(height: 12),
 
-                                  // Two Side-by-Side Stat Blocks (Revenue vs Profit — NO OVERLAP EVER)
+                                  // Two Side-by-Side Stat Blocks
                                   Row(
                                     children: [
                                       // Revenue Block
@@ -370,6 +413,7 @@ class _HistorySaleCard extends StatelessWidget {
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
     final timeStr = DateFormat('h:mm a').format(sale.timestamp);
+    final appState = Provider.of<AppState>(context, listen: false);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -440,6 +484,39 @@ class _HistorySaleCard extends StatelessWidget {
               ),
             ],
           ),
+
+          // Options Menu Button (Delete Sale Record)
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert, color: Colors.grey.shade500, size: 18),
+            onSelected: (val) async {
+              if (val == 'delete') {
+                final confirm = await showDeleteConfirmationDialog(
+                  context,
+                  title: 'Delete Sale Record',
+                  content: 'Are you sure you want to delete this sale record for "${sale.itemName}"? Stock will be restored to inventory.',
+                );
+                if (confirm && context.mounted) {
+                  await appState.deleteSaleRecord(sale.id, restoreStock: true);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Sale record deleted & stock restored for "${sale.itemName}"')),
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                    SizedBox(width: 8),
+                    Text('Delete Sale Record', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -454,6 +531,7 @@ class _HistoryWorkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timeStr = DateFormat('h:mm a').format(log.timestamp);
+    final appState = Provider.of<AppState>(context, listen: false);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -520,6 +598,39 @@ class _HistoryWorkCard extends StatelessWidget {
                     color: Color(0xFF059669),
                     fontWeight: FontWeight.bold,
                   ),
+                ),
+              ),
+            ],
+          ),
+
+          // Options Menu Button (Delete Repair Log)
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert, color: Colors.grey.shade500, size: 18),
+            onSelected: (val) async {
+              if (val == 'delete') {
+                final confirm = await showDeleteConfirmationDialog(
+                  context,
+                  title: 'Delete Repair Service Entry',
+                  content: 'Are you sure you want to delete this repair service log?',
+                );
+                if (confirm && context.mounted) {
+                  await appState.deleteRepairWork(log.id);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Repair service entry deleted')),
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                    SizedBox(width: 8),
+                    Text('Delete Repair Log', style: TextStyle(color: Colors.red)),
+                  ],
                 ),
               ),
             ],
