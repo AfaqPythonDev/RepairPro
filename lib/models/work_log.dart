@@ -40,4 +40,28 @@ class WorkLog {
       timestamp: (map['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
+
+  Map<String, dynamic> toJsonMap() {
+    return {
+      'id': id,
+      'description': description,
+      'chargeAmount': chargeAmount,
+      'partsCost': partsCost,
+      'profit': profit,
+      'timestamp': timestamp.toIso8601String(),
+    };
+  }
+
+  factory WorkLog.fromJsonMap(Map<String, dynamic> map) {
+    double charge = (map['chargeAmount'] as num?)?.toDouble() ?? 0.0;
+    double cost = (map['partsCost'] as num?)?.toDouble() ?? 0.0;
+    return WorkLog(
+      id: map['id'] ?? '',
+      description: map['description'] ?? '',
+      chargeAmount: charge,
+      partsCost: cost,
+      profit: (map['profit'] as num?)?.toDouble() ?? (charge - cost),
+      timestamp: map['timestamp'] != null ? DateTime.parse(map['timestamp']) : DateTime.now(),
+    );
+  }
 }

@@ -4,11 +4,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:repair_pro/models/inventory_item.dart';
 import 'package:repair_pro/models/sale_record.dart';
 import 'package:repair_pro/models/work_log.dart';
-import 'package:repair_pro/services/firebase_service.dart';
+import 'package:repair_pro/services/local_storage_service.dart';
 import 'package:repair_pro/services/image_service.dart';
 
 class AppState extends ChangeNotifier {
-  final FirebaseService _firebaseService = FirebaseService();
+  final LocalStorageService _localStorage = LocalStorageService();
   final ImageService _imageService = ImageService();
 
   List<InventoryItem> _items = [];
@@ -27,33 +27,31 @@ class AppState extends ChangeNotifier {
   String get selectedCategory => _selectedCategory;
 
   AppState() {
-    _initStreams();
+    _loadLocalData();
   }
 
-  void _initStreams() {
-    _firebaseService.watchItems().listen((itemsList) {
-      _items = itemsList;
-      _isLoading = false;
-      notifyListeners();
-    }, onError: (error) {
-      print("Error listening to items: $error");
-      _isLoading = false;
-      notifyListeners();
-    });
+  Future<void> _loadLocalData() async {
+    try {
+      _items = await _localStorage.loadItems();
+      _sales = await _localStorage.loadSales();
+      _workLogs = await _localStorage.loadWorkLogs();
+    } catch (e) {
+      print("Error loading local data: $e");
+    }
+    _isLoading = false;
+    notifyListeners();
+  }
 
-    _firebaseService.watchSales().listen((salesList) {
-      _sales = salesList;
-      notifyListeners();
-    }, onError: (error) {
-      print("Error listening to sales: $error");
-    });
+  Future<void> _saveItems() async {
+    await _localStorage.saveItems(_items);
+  }
 
-    _firebaseService.watchWorkLogs().listen((workLogsList) {
-      _workLogs = workLogsList;
-      notifyListeners();
-    }, onError: (error) {
-      print("Error listening to work logs: $error");
-    });
+  Future<void> _saveSales() async {
+    await _localStorage.saveSales(_sales);
+  }
+
+  Future<void> _saveWorkLogs() async {
+    await _localStorage.saveWorkLogs(_workLogs);
   }
 
   // --- Filtering & Search Logic ---
@@ -118,11 +116,12 @@ class AppState extends ChangeNotifier {
     final String tempId = DateTime.now().millisecondsSinceEpoch.toString();
 
     if (imageFile != null) {
-      imageUrl = await _imageService.uploadItemImage(imageFile, 'item_$tempId');
+      // Save image locally instead of Firebase Storage
+      imageUrl = imageFile.path;
     }
 
     final newItem = InventoryItem(
-      id: '',
+      id: 'item_$tempId',
       name: name,
       imageUrl: imageUrl,
       buyingPrice: buyingPrice,
@@ -134,7 +133,9 @@ class AppState extends ChangeNotifier {
       updatedAt: DateTime.now(),
     );
 
-    await _firebaseService.addItem(newItem);
+    _items.add(newItem);
+    await _saveItems();
+    notifyListeners();
   }
 
   Future<void> updateExistingItem({
@@ -150,8 +151,11 @@ class AppState extends ChangeNotifier {
   }) async {
     String imageUrl = currentImageUrl;
     if (newImageFile != null) {
-      imageUrl = await _imageService.uploadItemImage(newImageFile, 'item_$id');
+      imageUrl = newImageFile.path;
     }
+
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) throw Exception("Item not found");
 
     final updatedItem = InventoryItem(
       id: id,
@@ -162,27 +166,49 @@ class AppState extends ChangeNotifier {
       quantity: quantity,
       category: category.trim().isEmpty ? 'Uncategorized' : category.trim(),
       notes: notes,
-      createdAt: _items.firstWhere((item) => item.id == id).createdAt,
+      createdAt: _items[index].createdAt,
       updatedAt: DateTime.now(),
     );
 
-    await _firebaseService.updateItem(updatedItem);
+    _items[index] = updatedItem;
+    await _saveItems();
+    notifyListeners();
   }
 
   Future<void> deleteItem(String id) async {
-    await _firebaseService.deleteItem(id);
+    _items.removeWhere((item) => item.id == id);
+    await _saveItems();
+    notifyListeners();
   }
 
-  Future<void> restockItem(String id, int quantity) async {
-    await _firebaseService.restockItem(id, quantity);
+  Future<void> restockItem(String id, int addedQuantity) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) throw Exception("Item not found");
+
+    final item = _items[index];
+    _items[index] = item.copyWith(
+      quantity: item.quantity + addedQuantity,
+      updatedAt: DateTime.now(),
+    );
+    await _saveItems();
+    notifyListeners();
   }
 
   // --- Sales Actions ---
 
   Future<void> sellItem(InventoryItem item, int quantitySold) async {
+    // Check stock
+    final index = _items.indexWhere((i) => i.id == item.id);
+    if (index == -1) throw Exception("Item not found");
+    if (_items[index].quantity < quantitySold) {
+      throw Exception("Insufficient stock! Available: ${_items[index].quantity}");
+    }
+
     final double profit = (item.sellingPrice - item.buyingPrice) * quantitySold;
+    final String saleId = 'sale_${DateTime.now().millisecondsSinceEpoch}';
+
     final sale = SaleRecord(
-      id: '',
+      id: saleId,
       itemId: item.id,
       itemName: item.name,
       quantity: quantitySold,
@@ -191,7 +217,17 @@ class AppState extends ChangeNotifier {
       profit: profit,
       timestamp: DateTime.now(),
     );
-    await _firebaseService.recordSale(sale);
+
+    // Decrease stock
+    _items[index] = _items[index].copyWith(
+      quantity: _items[index].quantity - quantitySold,
+      updatedAt: DateTime.now(),
+    );
+
+    _sales.insert(0, sale);
+    await _saveItems();
+    await _saveSales();
+    notifyListeners();
   }
 
   // --- Work Log Actions ---
@@ -203,15 +239,20 @@ class AppState extends ChangeNotifier {
     required DateTime date,
   }) async {
     final double profit = chargeAmount - partsCost;
+    final String logId = 'work_${DateTime.now().millisecondsSinceEpoch}';
+
     final log = WorkLog(
-      id: '',
+      id: logId,
       description: description,
       chargeAmount: chargeAmount,
       partsCost: partsCost,
       profit: profit,
       timestamp: date,
     );
-    await _firebaseService.addWorkLog(log);
+
+    _workLogs.insert(0, log);
+    await _saveWorkLogs();
+    notifyListeners();
   }
 
   Future<void> updateRepairWork({
@@ -222,6 +263,9 @@ class AppState extends ChangeNotifier {
     required DateTime date,
   }) async {
     final double profit = chargeAmount - partsCost;
+    final index = _workLogs.indexWhere((log) => log.id == id);
+    if (index == -1) throw Exception("Work log not found");
+
     final log = WorkLog(
       id: id,
       description: description,
@@ -230,11 +274,16 @@ class AppState extends ChangeNotifier {
       profit: profit,
       timestamp: date,
     );
-    await _firebaseService.updateWorkLog(log);
+
+    _workLogs[index] = log;
+    await _saveWorkLogs();
+    notifyListeners();
   }
 
   Future<void> deleteRepairWork(String id) async {
-    await _firebaseService.deleteWorkLog(id);
+    _workLogs.removeWhere((log) => log.id == id);
+    await _saveWorkLogs();
+    notifyListeners();
   }
 
   // --- Analytics & Statistics Calculations ---

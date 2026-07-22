@@ -49,4 +49,30 @@ class SaleRecord {
       timestamp: (map['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
+
+  Map<String, dynamic> toJsonMap() {
+    return {
+      'id': id,
+      'itemId': itemId,
+      'itemName': itemName,
+      'quantity': quantity,
+      'buyingPrice': buyingPrice,
+      'sellingPrice': sellingPrice,
+      'profit': profit,
+      'timestamp': timestamp.toIso8601String(),
+    };
+  }
+
+  factory SaleRecord.fromJsonMap(Map<String, dynamic> map) {
+    return SaleRecord(
+      id: map['id'] ?? '',
+      itemId: map['itemId'] ?? '',
+      itemName: map['itemName'] ?? '',
+      quantity: (map['quantity'] as num?)?.toInt() ?? 0,
+      buyingPrice: (map['buyingPrice'] as num?)?.toDouble() ?? 0.0,
+      sellingPrice: (map['sellingPrice'] as num?)?.toDouble() ?? 0.0,
+      profit: (map['profit'] as num?)?.toDouble() ?? 0.0,
+      timestamp: map['timestamp'] != null ? DateTime.parse(map['timestamp']) : DateTime.now(),
+    );
+  }
 }
