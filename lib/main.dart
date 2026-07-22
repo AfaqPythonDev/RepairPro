@@ -67,6 +67,18 @@ class RepairProApp extends StatelessWidget {
                   ),
             ),
           ),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFFF8FAFC),
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: false,
+          ),
+          floatingActionButtonTheme: FloatingActionButtonThemeData(
+            backgroundColor: primaryAmber,
+            foregroundColor: Colors.white,
+            elevation: 3,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
           bottomNavigationBarTheme: const BottomNavigationBarThemeData(
             backgroundColor: Colors.white,
             selectedItemColor: primaryAmber,
