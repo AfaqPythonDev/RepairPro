@@ -5,10 +5,12 @@ import 'package:repair_pro/models/inventory_item.dart';
 import 'package:repair_pro/models/sale_record.dart';
 import 'package:repair_pro/models/work_log.dart';
 import 'package:repair_pro/services/local_storage_service.dart';
+import 'package:repair_pro/services/firebase_service.dart';
 import 'package:repair_pro/services/image_service.dart';
 
 class AppState extends ChangeNotifier {
   final LocalStorageService _localStorage = LocalStorageService();
+  final FirebaseService _firebaseService = FirebaseService();
   final ImageService _imageService = ImageService();
 
   List<InventoryItem> _items = [];
@@ -16,6 +18,7 @@ class AppState extends ChangeNotifier {
   List<WorkLog> _workLogs = [];
 
   bool _isLoading = true;
+  bool _firebaseAvailable = false;
   String _searchQuery = '';
   String _selectedCategory = 'All';
 
@@ -27,10 +30,11 @@ class AppState extends ChangeNotifier {
   String get selectedCategory => _selectedCategory;
 
   AppState() {
-    _loadLocalData();
+    _initData();
   }
 
-  Future<void> _loadLocalData() async {
+  Future<void> _initData() async {
+    // 1. Load local data first (instant)
     try {
       _items = await _localStorage.loadItems();
       _sales = await _localStorage.loadSales();
@@ -40,8 +44,92 @@ class AppState extends ChangeNotifier {
     }
     _isLoading = false;
     notifyListeners();
+
+    // 2. Try to sync from Firebase in background
+    _initFirebaseSync();
   }
 
+  Future<void> _initFirebaseSync() async {
+    try {
+      // Listen to Firebase streams and merge data
+      _firebaseService.watchItems().listen((firebaseItems) {
+        _firebaseAvailable = true;
+        if (firebaseItems.isNotEmpty) {
+          _items = firebaseItems;
+          _localStorage.saveItems(_items);
+          notifyListeners();
+        } else if (_items.isNotEmpty) {
+          // Local has data but Firebase is empty — push local to Firebase
+          _pushAllItemsToFirebase();
+        }
+      }, onError: (error) {
+        print("Firebase items stream error: $error");
+        _firebaseAvailable = false;
+      });
+
+      _firebaseService.watchSales().listen((firebaseSales) {
+        _firebaseAvailable = true;
+        if (firebaseSales.isNotEmpty) {
+          _sales = firebaseSales;
+          _localStorage.saveSales(_sales);
+          notifyListeners();
+        } else if (_sales.isNotEmpty) {
+          _pushAllSalesToFirebase();
+        }
+      }, onError: (error) {
+        print("Firebase sales stream error: $error");
+      });
+
+      _firebaseService.watchWorkLogs().listen((firebaseLogs) {
+        _firebaseAvailable = true;
+        if (firebaseLogs.isNotEmpty) {
+          _workLogs = firebaseLogs;
+          _localStorage.saveWorkLogs(_workLogs);
+          notifyListeners();
+        } else if (_workLogs.isNotEmpty) {
+          _pushAllWorkLogsToFirebase();
+        }
+      }, onError: (error) {
+        print("Firebase work logs stream error: $error");
+      });
+    } catch (e) {
+      print("Firebase sync init failed: $e");
+      _firebaseAvailable = false;
+    }
+  }
+
+  // Push existing local data to Firebase (first-time sync)
+  Future<void> _pushAllItemsToFirebase() async {
+    for (var item in _items) {
+      try {
+        await _firebaseService.addItem(item);
+      } catch (e) {
+        print("Error pushing item to Firebase: $e");
+      }
+    }
+  }
+
+  Future<void> _pushAllSalesToFirebase() async {
+    for (var sale in _sales) {
+      try {
+        await _firebaseService.recordSaleDirectly(sale);
+      } catch (e) {
+        print("Error pushing sale to Firebase: $e");
+      }
+    }
+  }
+
+  Future<void> _pushAllWorkLogsToFirebase() async {
+    for (var log in _workLogs) {
+      try {
+        await _firebaseService.addWorkLog(log);
+      } catch (e) {
+        print("Error pushing work log to Firebase: $e");
+      }
+    }
+  }
+
+  // Save to local + try Firebase in background
   Future<void> _saveItems() async {
     await _localStorage.saveItems(_items);
   }
@@ -66,7 +154,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Get filtered inventory items based on category and search query
   List<InventoryItem> get filteredItems {
     return _items.where((item) {
       final matchesSearch = item.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -79,7 +166,6 @@ class AppState extends ChangeNotifier {
     }).toList();
   }
 
-  // Get distinct list of categories from inventory
   List<String> get categories {
     final Set<String> uniqueCategories = {'All'};
     for (var item in _items) {
@@ -90,7 +176,6 @@ class AppState extends ChangeNotifier {
     return uniqueCategories.toList()..sort();
   }
 
-  // Get low-stock items count
   int get lowStockCount {
     return _items.where((item) => item.isLowStock).length;
   }
@@ -116,7 +201,6 @@ class AppState extends ChangeNotifier {
     final String tempId = DateTime.now().millisecondsSinceEpoch.toString();
 
     if (imageFile != null) {
-      // Save image locally instead of Firebase Storage
       imageUrl = imageFile.path;
     }
 
@@ -133,9 +217,17 @@ class AppState extends ChangeNotifier {
       updatedAt: DateTime.now(),
     );
 
+    // Save locally first (instant)
     _items.add(newItem);
     await _saveItems();
     notifyListeners();
+
+    // Sync to Firebase in background
+    try {
+      await _firebaseService.addItem(newItem);
+    } catch (e) {
+      print("Firebase sync error (addItem): $e");
+    }
   }
 
   Future<void> updateExistingItem({
@@ -173,12 +265,24 @@ class AppState extends ChangeNotifier {
     _items[index] = updatedItem;
     await _saveItems();
     notifyListeners();
+
+    try {
+      await _firebaseService.updateItem(updatedItem);
+    } catch (e) {
+      print("Firebase sync error (updateItem): $e");
+    }
   }
 
   Future<void> deleteItem(String id) async {
     _items.removeWhere((item) => item.id == id);
     await _saveItems();
     notifyListeners();
+
+    try {
+      await _firebaseService.deleteItem(id);
+    } catch (e) {
+      print("Firebase sync error (deleteItem): $e");
+    }
   }
 
   Future<void> restockItem(String id, int addedQuantity) async {
@@ -192,12 +296,17 @@ class AppState extends ChangeNotifier {
     );
     await _saveItems();
     notifyListeners();
+
+    try {
+      await _firebaseService.restockItem(id, addedQuantity);
+    } catch (e) {
+      print("Firebase sync error (restockItem): $e");
+    }
   }
 
   // --- Sales Actions ---
 
   Future<void> sellItem(InventoryItem item, int quantitySold) async {
-    // Check stock
     final index = _items.indexWhere((i) => i.id == item.id);
     if (index == -1) throw Exception("Item not found");
     if (_items[index].quantity < quantitySold) {
@@ -218,16 +327,22 @@ class AppState extends ChangeNotifier {
       timestamp: DateTime.now(),
     );
 
-    // Decrease stock
+    // Update local state immediately
     _items[index] = _items[index].copyWith(
       quantity: _items[index].quantity - quantitySold,
       updatedAt: DateTime.now(),
     );
-
     _sales.insert(0, sale);
     await _saveItems();
     await _saveSales();
     notifyListeners();
+
+    // Sync to Firebase in background
+    try {
+      await _firebaseService.recordSale(sale);
+    } catch (e) {
+      print("Firebase sync error (sellItem): $e");
+    }
   }
 
   // --- Work Log Actions ---
@@ -253,6 +368,12 @@ class AppState extends ChangeNotifier {
     _workLogs.insert(0, log);
     await _saveWorkLogs();
     notifyListeners();
+
+    try {
+      await _firebaseService.addWorkLog(log);
+    } catch (e) {
+      print("Firebase sync error (addWorkLog): $e");
+    }
   }
 
   Future<void> updateRepairWork({
@@ -278,22 +399,32 @@ class AppState extends ChangeNotifier {
     _workLogs[index] = log;
     await _saveWorkLogs();
     notifyListeners();
+
+    try {
+      await _firebaseService.updateWorkLog(log);
+    } catch (e) {
+      print("Firebase sync error (updateWorkLog): $e");
+    }
   }
 
   Future<void> deleteRepairWork(String id) async {
     _workLogs.removeWhere((log) => log.id == id);
     await _saveWorkLogs();
     notifyListeners();
+
+    try {
+      await _firebaseService.deleteWorkLog(id);
+    } catch (e) {
+      print("Firebase sync error (deleteWorkLog): $e");
+    }
   }
 
   // --- Analytics & Statistics Calculations ---
 
-  // Helper to check if two DateTimes are on the same day
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  // TODAY Dashboard calculations
   List<SaleRecord> get todaySales {
     final now = DateTime.now();
     return _sales.where((sale) => _isSameDay(sale.timestamp, now)).toList();
@@ -316,7 +447,6 @@ class AppState extends ChangeNotifier {
     return saleProfit + workProfit;
   }
 
-  // Selected Day Calculations (for History Screen)
   List<SaleRecord> getSalesForDay(DateTime date) {
     return _sales.where((sale) => _isSameDay(sale.timestamp, date)).toList();
   }
@@ -337,7 +467,6 @@ class AppState extends ChangeNotifier {
     return saleProfit + workProfit;
   }
 
-  // Get set of unique dates where transactions occurred (to display history dates)
   List<DateTime> get transactionDays {
     final List<DateTime> days = [];
     final Set<String> dayKeys = {};
@@ -358,7 +487,6 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    // Sort descending (most recent days first)
     days.sort((a, b) => b.compareTo(a));
     return days;
   }

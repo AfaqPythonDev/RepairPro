@@ -107,6 +107,22 @@ class FirebaseService {
     });
   }
 
+  // Record a sale directly without transaction (for syncing local data to Firebase)
+  Future<void> recordSaleDirectly(SaleRecord sale) async {
+    final saleDocRef = _salesCollection.doc(sale.id.isNotEmpty ? sale.id : null);
+    final saleWithId = SaleRecord(
+      id: saleDocRef.id,
+      itemId: sale.itemId,
+      itemName: sale.itemName,
+      quantity: sale.quantity,
+      buyingPrice: sale.buyingPrice,
+      sellingPrice: sale.sellingPrice,
+      profit: sale.profit,
+      timestamp: sale.timestamp,
+    );
+    await saleDocRef.set(saleWithId.toMap());
+  }
+
   // --- Work Log (Services) Operations ---
 
   CollectionReference<Map<String, dynamic>> get _workLogsCollection =>
