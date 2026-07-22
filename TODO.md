@@ -1,18 +1,18 @@
 # Android Build Fix - Progress Tracker
 
-## Plan
+## Changes Applied (commit `429615a`)
 
-### File 1: `android/settings.gradle`
-- [x] Remove hardcoded `version "1.0.0"` from Flutter Gradle plugin declaration
+### File 1: `android/settings.gradle` ✅
+- [x] Restored `FLUTTER_ROOT` env var fallback (checks local.properties → FLUTTER_ROOT env → GradleException)
+- [x] Restored Flutter engine maven repo (`https://storage.googleapis.com/download.flutter.io`)
 
-### File 2: `android/build.gradle`
-- [x] Add missing `buildscript` block with Google Services classpath
-
-### File 3: `.github/workflows/build-apk.yml`
-- [x] Add `flutter pub cache repair` step
-- [x] Add `./gradlew clean` step in Android directory
-- [x] Restructure steps for reliable build
+### File 2: `.github/workflows/build-apk.yml` ✅
+- [x] Added `cache: true` to `subosito/flutter-action` for reliability
+- [x] Added `flutter precache` step to pre-download engine AARs
+- [x] Simplified `Create local.properties` to use `$FLUTTER_ROOT` directly
+- [x] Added `--verbose` flag to build command for debug logging
 
 ### Followup
-- [ ] Push changes to GitHub
-- [ ] Monitor GitHub Actions build
+- [x] Pushed commit `429615a` to `origin/master`
+- [ ] Monitor GitHub Actions build at https://github.com/AfaqPythonDev/RepairPro/actions
+- [ ] If build fails, paste the new error logs here
