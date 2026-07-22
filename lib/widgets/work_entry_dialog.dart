@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:repair_pro/models/work_log.dart';
 import 'package:repair_pro/services/app_state.dart';
+import 'package:repair_pro/utils/currency_formatter.dart';
 
 class WorkEntryDialog extends StatefulWidget {
   final WorkLog? log;
@@ -204,7 +205,7 @@ class _WorkEntryDialogState extends State<WorkEntryDialog> {
                   children: [
                     const Text('Work Profit:', style: TextStyle(fontWeight: FontWeight.bold)),
                     Text(
-                      'Rs. ${netProfit.toStringAsFixed(2)}',
+                      formatCurrency(netProfit),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,

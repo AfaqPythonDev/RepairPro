@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:repair_pro/models/work_log.dart';
 import 'package:repair_pro/services/app_state.dart';
+import 'package:repair_pro/utils/currency_formatter.dart';
 import 'package:repair_pro/widgets/empty_state.dart';
 import 'package:repair_pro/widgets/stock_dialogs.dart';
 import 'package:repair_pro/widgets/work_entry_dialog.dart';
@@ -10,42 +11,31 @@ import 'package:repair_pro/widgets/work_entry_dialog.dart';
 class WorkLogScreen extends StatelessWidget {
   const WorkLogScreen({super.key});
 
-  void _showAddEditWorkDialog(BuildContext context, WorkLog? log) {
-    showDialog(
-      context: context,
-      builder: (context) => WorkEntryDialog(log: log),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final appState = context.watch<AppState>();
-    final workLogs = appState.workLogs;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Repair & Service Log', style: theme.textTheme.titleLarge),
+        title: Text('Repair Work Log', style: theme.textTheme.titleLarge),
       ),
-      body: workLogs.isEmpty
-          ? EmptyState(
-              icon: Icons.build_outlined,
-              message: 'No repair service entries logged yet.',
-              action: ElevatedButton.icon(
-                onPressed: () => _showAddEditWorkDialog(context, null),
-                icon: const Icon(Icons.add),
-                label: const Text('Log Repair Work'),
-              ),
+      body: appState.workLogs.isEmpty
+          ? const EmptyState(
+              icon: Icons.home_repair_service_outlined,
+              message: 'No repair work logs added yet. Tap below to log repair service jobs.',
             )
-          : ListView.builder(
+          : ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: workLogs.length,
+              itemCount: appState.workLogs.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
-                final log = workLogs[index];
-                final dateStr = DateFormat('MMM d, yyyy · h:mm a').format(log.timestamp);
+                final log = appState.workLogs[index];
+                final dateStr = DateFormat('MMM d, y • h:mm a').format(log.timestamp);
 
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: CircleAvatar(
@@ -61,9 +51,10 @@ class WorkLogScreen extends StatelessWidget {
                       children: [
                         const SizedBox(height: 4),
                         Text(
-                          'Charged: Rs. ${log.chargeAmount.toStringAsFixed(2)} | Parts: Rs. ${log.partsCost.toStringAsFixed(2)}',
+                          'Charged: ${formatCurrency(log.chargeAmount)} | Parts: ${formatCurrency(log.partsCost)}',
                           style: const TextStyle(fontSize: 12),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           dateStr,
                           style: TextStyle(
@@ -81,14 +72,14 @@ class WorkLogScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '+Rs. ${log.profit.toStringAsFixed(2)}',
+                              '+${formatCurrency(log.profit)}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green,
-                                fontSize: 15,
+                                fontSize: 14,
                               ),
                             ),
-                            const Text('Net Profit', style: TextStyle(fontSize: 10)),
+                            const Text('Net Profit', style: TextStyle(fontSize: 10, color: Colors.grey)),
                           ],
                         ),
                         PopupMenuButton<String>(
@@ -98,13 +89,13 @@ class WorkLogScreen extends StatelessWidget {
                             } else if (val == 'delete') {
                               final confirm = await showDeleteConfirmationDialog(
                                 context,
-                                title: 'Delete Work Entry',
-                                content: 'Are you sure you want to delete this work log?',
+                                title: 'Delete Work Log',
+                                content: 'Are you sure you want to delete this repair work entry?',
                               );
                               if (confirm && context.mounted) {
                                 await appState.deleteRepairWork(log.id);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Service log deleted')),
+                                  const SnackBar(content: Text('Repair work log deleted')),
                                 );
                               }
                             }
@@ -140,9 +131,21 @@ class WorkLogScreen extends StatelessWidget {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddEditWorkDialog(context, null),
-        icon: const Icon(Icons.add),
-        label: const Text('Log Service'),
+        icon: const Icon(Icons.add_task),
+        label: const Text('Log Service Work'),
       ),
+    );
+  }
+
+  void _showAddEditWorkDialog(BuildContext context, WorkLog? log) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Service Work Form',
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (context, anim1, anim2) {
+        return WorkEntryDialog(workLog: log);
+      },
     );
   }
 }

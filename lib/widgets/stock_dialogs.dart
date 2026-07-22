@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:repair_pro/models/inventory_item.dart';
 import 'package:repair_pro/services/app_state.dart';
+import 'package:repair_pro/utils/currency_formatter.dart';
 
 // Dialog for RESTOCKING item quantity
 class RestockDialog extends StatefulWidget {
@@ -39,7 +40,9 @@ class _RestockDialogState extends State<RestockDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Added $addedQty units to ${widget.item.name} stock.'),
+            content: Text(
+              'Restocked +$addedQty units of ${widget.item.name}. New Total: ${widget.item.quantity + addedQty}',
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -49,7 +52,7 @@ class _RestockDialogState extends State<RestockDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error restocking: $e'),
+            content: Text('Restock failed: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -73,20 +76,24 @@ class _RestockDialogState extends State<RestockDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Current Stock: ${widget.item.quantity} units'),
+            Text(
+              'Current Stock: ${widget.item.quantity}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _qtyController,
               keyboardType: TextInputType.number,
               autofocus: true,
               decoration: const InputDecoration(
-                labelText: 'Quantity Purchased / Added',
+                labelText: 'Add Quantity',
                 border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.add_shopping_cart),
               ),
               validator: (val) {
                 if (val == null || val.trim().isEmpty) return 'Enter quantity';
                 final qty = int.tryParse(val);
-                if (qty == null || qty <= 0) return 'Must be a positive number';
+                if (qty == null || qty <= 0) return 'Enter positive quantity';
                 return null;
               },
             ),
@@ -96,17 +103,21 @@ class _RestockDialogState extends State<RestockDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('CANCEL'),
+          child: const Text('Cancel'),
         ),
         ElevatedButton(
           onPressed: _isSaving ? null : _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Colors.white,
+          ),
           child: _isSaving
               ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
-              : const Text('RESTOCK'),
+              : const Text('Restock'),
         ),
       ],
     );
@@ -126,16 +137,16 @@ class SellDialog extends StatefulWidget {
 class _SellDialogState extends State<SellDialog> {
   final _formKey = GlobalKey<FormState>();
   final _qtyController = TextEditingController(text: '1');
-  bool _isSaving = false;
-
   int _soldQty = 1;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
     _qtyController.addListener(() {
+      final qty = int.tryParse(_qtyController.text) ?? 0;
       setState(() {
-        _soldQty = int.tryParse(_qtyController.text) ?? 0;
+        _soldQty = qty;
       });
     });
   }
@@ -162,7 +173,7 @@ class _SellDialogState extends State<SellDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Sold $_soldQty x ${widget.item.name}. Profit: Rs. ${totalProfit.toStringAsFixed(2)}',
+              'Sold $_soldQty x ${widget.item.name}. Profit: +${formatCurrency(totalProfit)}',
             ),
             backgroundColor: Colors.green,
           ),
@@ -206,7 +217,7 @@ class _SellDialogState extends State<SellDialog> {
               children: [
                 Text('In Stock: ${widget.item.quantity}'),
                 Text(
-                  'Price: Rs. ${widget.item.sellingPrice.toStringAsFixed(2)}',
+                  'Price: ${formatCurrency(widget.item.sellingPrice)}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -247,9 +258,9 @@ class _SellDialogState extends State<SellDialog> {
                     children: [
                       const Text('Total Revenue', style: TextStyle(fontSize: 12)),
                       Text(
-                        'Rs. ${totalRevenue.toStringAsFixed(2)}',
+                        formatCurrency(totalRevenue),
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -260,9 +271,9 @@ class _SellDialogState extends State<SellDialog> {
                     children: [
                       const Text('Total Profit', style: TextStyle(fontSize: 12)),
                       Text(
-                        'Rs. ${totalProfit.toStringAsFixed(2)}',
+                        formatCurrency(totalProfit),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: totalProfit >= 0 ? Colors.green : Colors.red,
                         ),
@@ -278,28 +289,28 @@ class _SellDialogState extends State<SellDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('CANCEL'),
+          child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: (widget.item.quantity <= 0 || _isSaving) ? null : _submit,
+          onPressed: _isSaving ? null : _submit,
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.colorScheme.primary,
             foregroundColor: Colors.white,
           ),
           child: _isSaving
               ? const SizedBox(
-                  width: 18,
-                  height: 18,
+                  width: 16,
+                  height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
-              : const Text('CONFIRM SALE'),
+              : const Text('Confirm Sale'),
         ),
       ],
     );
   }
 }
 
-// Confirmation dialog for deleting an item
+// Confirmation Dialog for DELETING items/records
 Future<bool> showDeleteConfirmationDialog(
   BuildContext context, {
   required String title,
@@ -314,7 +325,7 @@ Future<bool> showDeleteConfirmationDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('CANCEL'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -322,11 +333,12 @@ Future<bool> showDeleteConfirmationDialog(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            child: const Text('DELETE'),
+            child: const Text('Delete'),
           ),
         ],
       );
     },
   );
+
   return result ?? false;
 }

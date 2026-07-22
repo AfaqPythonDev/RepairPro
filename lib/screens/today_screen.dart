@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:repair_pro/services/app_state.dart';
-import 'package:repair_pro/widgets/empty_state.dart';
+import 'package:repair_pro/utils/currency_formatter.dart';
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
@@ -14,46 +13,34 @@ class TodayScreen extends StatelessWidget {
 
     final todaySales = appState.todaySales;
     final todayWorkLogs = appState.todayWorkLogs;
-    final formattedDate = DateFormat('EEEE, MMMM d, yyyy').format(DateTime.now());
+    final totalRevenue = appState.todayRevenue;
+    final totalProfit = appState.todayProfit;
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Today\'s Dashboard', style: theme.textTheme.titleLarge),
-            Text(
-              formattedDate,
-              style: TextStyle(
-                fontSize: 12,
-                color: theme.colorScheme.onSurface.withOpacity(0.6),
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
+        title: Text('Today Summary', style: theme.textTheme.titleLarge),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // KPI Summary Cards (Revenue & Profit)
+            // KPI Summary Cards Row
             Row(
               children: [
                 Expanded(
                   child: _SummaryKpiCard(
-                    title: 'Total Revenue',
-                    amount: appState.todayRevenue,
-                    icon: Icons.attach_money,
+                    title: "TODAY'S REVENUE",
+                    amount: totalRevenue,
+                    icon: Icons.payments_outlined,
                     color: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _SummaryKpiCard(
-                    title: 'Total Profit',
-                    amount: appState.todayProfit,
+                    title: "TODAY'S PROFIT",
+                    amount: totalProfit,
                     icon: Icons.trending_up,
                     color: Colors.green,
                   ),
@@ -63,9 +50,9 @@ class TodayScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            // Products Sold Today Section
+            // Item Sales Today Section
             Text(
-              'Products Sold Today (${todaySales.length})',
+              'Item Sales Today (${todaySales.length})',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -76,7 +63,7 @@ class TodayScreen extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.all(16.0),
                       child: Text(
-                        'No product sales recorded today yet.',
+                        'No item sales recorded today yet.',
                         style: TextStyle(color: Colors.grey),
                         textAlign: TextAlign.center,
                       ),
@@ -101,7 +88,7 @@ class TodayScreen extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            'Qty: ${sale.quantity} @ Rs. ${sale.sellingPrice.toStringAsFixed(2)} each',
+                            'Qty: ${sale.quantity} @ ${formatCurrency(sale.sellingPrice)} each',
                             style: const TextStyle(fontSize: 12),
                           ),
                           trailing: Column(
@@ -109,14 +96,14 @@ class TodayScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'Rs. ${sale.totalRevenue.toStringAsFixed(2)}',
+                                formatCurrency(sale.totalRevenue),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                 ),
                               ),
                               Text(
-                                'Profit: +Rs. ${sale.profit.toStringAsFixed(2)}',
+                                'Profit: +${formatCurrency(sale.profit)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.green,
@@ -170,7 +157,7 @@ class TodayScreen extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            'Parts Cost: Rs. ${log.partsCost.toStringAsFixed(2)}',
+                            'Parts Cost: ${formatCurrency(log.partsCost)}',
                             style: const TextStyle(fontSize: 12),
                           ),
                           trailing: Column(
@@ -178,14 +165,14 @@ class TodayScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'Rs. ${log.chargeAmount.toStringAsFixed(2)}',
+                                formatCurrency(log.chargeAmount),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                 ),
                               ),
                               Text(
-                                'Profit: +Rs. ${log.profit.toStringAsFixed(2)}',
+                                'Profit: +${formatCurrency(log.profit)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.green,
@@ -236,21 +223,26 @@ class _SummaryKpiCard extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: color.withOpacity(0.8),
+                  letterSpacing: 0.5,
                 ),
               ),
               Icon(icon, color: color, size: 20),
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            'Rs. ${amount.toStringAsFixed(2)}',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatCurrency(amount),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
         ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:repair_pro/services/app_state.dart';
+import 'package:repair_pro/utils/currency_formatter.dart';
 import 'package:repair_pro/widgets/empty_state.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -12,21 +13,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  DateTime _selectedDate = DateTime.now();
-
-  Future<void> _selectCalendarDate(BuildContext context) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-      });
-    }
-  }
+  DateTime? _selectedDate;
 
   @override
   Widget build(BuildContext context) {
@@ -34,213 +21,235 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final appState = context.watch<AppState>();
 
     final transactionDays = appState.transactionDays;
-    final daySales = appState.getSalesForDay(_selectedDate);
-    final dayWorkLogs = appState.getWorkLogsForDay(_selectedDate);
-    final dayRevenue = appState.getRevenueForDay(_selectedDate);
-    final dayProfit = appState.getProfitForDay(_selectedDate);
 
-    final isTodaySelected = DateFormat('yyyy-MM-dd').format(_selectedDate) ==
-        DateFormat('yyyy-MM-dd').format(DateTime.now());
+    if (transactionDays.isNotEmpty &&
+        (_selectedDate == null || !transactionDays.any((d) => _isSameDay(d, _selectedDate!)))) {
+      _selectedDate = transactionDays.first;
+    }
+
+    final selectedSales = _selectedDate != null ? appState.getSalesForDay(_selectedDate!) : [];
+    final selectedWorkLogs = _selectedDate != null ? appState.getWorkLogsForDay(_selectedDate!) : [];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Sales & Work History', style: theme.textTheme.titleLarge),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.calendar_month),
-            onPressed: () => _selectCalendarDate(context),
-            tooltip: 'Pick Date',
-          ),
-        ],
+        title: Text('Sales & Service History', style: theme.textTheme.titleLarge),
       ),
-      body: Column(
-        children: [
-          // Transaction Dates Horizontal List
-          if (transactionDays.isNotEmpty)
-            SizedBox(
-              height: 54,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: transactionDays.length,
-                itemBuilder: (context, index) {
-                  final date = transactionDays[index];
-                  final isSelected = DateFormat('yyyy-MM-dd').format(date) ==
-                      DateFormat('yyyy-MM-dd').format(_selectedDate);
-
-                  final dateStr = DateFormat('MMM d, yyyy').format(date);
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: ChoiceChip(
-                      label: Text(dateStr),
-                      selected: isSelected,
-                      onSelected: (_) {
-                        setState(() {
-                          _selectedDate = date;
-                        });
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-
-          // Date Header Banner
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            color: theme.colorScheme.primary.withOpacity(0.08),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: transactionDays.isEmpty
+          ? const EmptyState(
+              icon: Icons.history_toggle_off,
+              message: 'No sales or repair history recorded yet.',
+            )
+          : Column(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormat('EEEE, MMMM d, yyyy').format(_selectedDate),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    if (isTodaySelected)
-                      const Text(
-                        'TODAY',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.green,
-                        ),
-                      ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          'Revenue: Rs. ${dayRevenue.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                        ),
-                        Text(
-                          'Profit: +Rs. ${dayProfit.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
+                // Date Selector Header Carousel
+                Container(
+                  height: 65,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: transactionDays.length,
+                    itemBuilder: (context, index) {
+                      final day = transactionDays[index];
+                      final isSelected = _selectedDate != null && _isSameDay(day, _selectedDate!);
+                      final isToday = _isSameDay(day, DateTime.now());
+
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 10.0),
+                        child: ChoiceChip(
+                          showCheckmark: false,
+                          label: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                isToday ? 'Today' : DateFormat('EEE, MMM d').format(day),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected ? Colors.white : theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
                           ),
+                          selected: isSelected,
+                          selectedColor: theme.colorScheme.primary,
+                          onSelected: (_) {
+                            setState(() {
+                              _selectedDate = day;
+                            });
+                          },
                         ),
+                      );
+                    },
+                  ),
+                ),
+
+                const Divider(height: 1),
+
+                // Selected Day Analytics & Details List
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_selectedDate != null) ...[
+                          // Daily Totals Header Card
+                          Builder(builder: (context) {
+                            final dayRevenue = appState.getRevenueForDay(_selectedDate!);
+                            final dayProfit = appState.getProfitForDay(_selectedDate!);
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          DateFormat('EEEE, MMMM d, yyyy').format(_selectedDate!),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        if (_isSameDay(_selectedDate!, DateTime.now()))
+                                          const Text(
+                                            'Today',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.green,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          'Revenue: ${formatCurrency(dayRevenue)}',
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                                        ),
+                                        Text(
+                                          'Profit: +${formatCurrency(dayProfit)}',
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.green,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+
+                          const SizedBox(height: 16),
+                        ],
+
+                        // Item Sales List
+                        if (selectedSales.isNotEmpty) ...[
+                          Text(
+                            'Item Sales (${selectedSales.length})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ...selectedSales.map((sale) => Card(
+                                child: ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: theme.colorScheme.primary.withOpacity(0.12),
+                                    child: Icon(Icons.shopping_bag, color: theme.colorScheme.primary, size: 18),
+                                  ),
+                                  title: Text(
+                                    sale.itemName,
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                  subtitle: Text(
+                                    'Time: ${DateFormat('h:mm a').format(sale.timestamp)} | Qty: ${sale.quantity}',
+                                  ),
+                                  trailing: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        formatCurrency(sale.totalRevenue),
+                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                      Text(
+                                        'Profit: +${formatCurrency(sale.profit)}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.green,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )),
+                          const SizedBox(height: 16),
+                        ],
+
+                        // Repair Work Logs List
+                        if (selectedWorkLogs.isNotEmpty) ...[
+                          Text(
+                            'Repair Services Logged (${selectedWorkLogs.length})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ...selectedWorkLogs.map((log) => Card(
+                                child: ListTile(
+                                  leading: const CircleAvatar(
+                                    backgroundColor: Colors.blue,
+                                    child: Icon(Icons.build, color: Colors.white, size: 18),
+                                  ),
+                                  title: Text(
+                                    log.description,
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                  subtitle: Text(
+                                    'Time: ${DateFormat('h:mm a').format(log.timestamp)} | Parts: ${formatCurrency(log.partsCost)}',
+                                  ),
+                                  trailing: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        formatCurrency(log.chargeAmount),
+                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                      Text(
+                                        'Profit: +${formatCurrency(log.profit)}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.green,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )),
+                        ],
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
-          ),
-
-          // Details List for Selected Date
-          Expanded(
-            child: (daySales.isEmpty && dayWorkLogs.isEmpty)
-                ? const EmptyState(
-                    icon: Icons.history,
-                    message: 'No transactions recorded for this date.',
-                  )
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (daySales.isNotEmpty) ...[
-                        Text(
-                          'Products Sold (${daySales.length})',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ...daySales.map((sale) => Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.shopping_bag, size: 18),
-                                ),
-                                title: Text(
-                                  sale.itemName,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                                subtitle: Text(
-                                  'Time: ${DateFormat('h:mm a').format(sale.timestamp)} | Qty: ${sale.quantity}',
-                                ),
-                                trailing: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'Rs. ${sale.totalRevenue.toStringAsFixed(2)}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold),
-                                    ),
-                                    Text(
-                                      'Profit: +Rs. ${sale.profit.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.green,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )),
-                        const SizedBox(height: 16),
-                      ],
-                      if (dayWorkLogs.isNotEmpty) ...[
-                        Text(
-                          'Repair Services Logged (${dayWorkLogs.length})',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ...dayWorkLogs.map((log) => Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(
-                                  backgroundColor: Colors.blue,
-                                  child: Icon(Icons.build, color: Colors.white, size: 18),
-                                ),
-                                title: Text(
-                                  log.description,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                                subtitle: Text(
-                                  'Time: ${DateFormat('h:mm a').format(log.timestamp)} | Parts: Rs. ${log.partsCost.toStringAsFixed(2)}',
-                                ),
-                                trailing: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'Rs. ${log.chargeAmount.toStringAsFixed(2)}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold),
-                                    ),
-                                    Text(
-                                      'Profit: +Rs. ${log.profit.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.green,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )),
-                      ],
-                    ],
-                  ),
-          ),
-        ],
-      ),
     );
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

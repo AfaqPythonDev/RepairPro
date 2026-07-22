@@ -110,12 +110,12 @@ class InventoryScreen extends StatelessWidget {
                         message: 'No items in inventory matching filters.',
                       )
                     : GridView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(14),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 220,
-                          childAspectRatio: 0.65,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
+                          maxCrossAxisExtent: 230,
+                          childAspectRatio: 0.54,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 14,
                         ),
                         itemCount: appState.filteredItems.length,
                         itemBuilder: (context, index) {
